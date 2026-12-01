@@ -1,0 +1,29 @@
+$ ML4T_OUT=study/etfs uv run python cases/etfs/compare.py 7a17c97a 0a2ca490
+
+baseline_uge (7a17c97a) against close_to_close (0a2ca490)
+
+changed (1):
+  labels.price_column: 'open' -> 'close'
+
+held: 28 decisions identical in both runs
+
+data: baseline_uge and close_to_close were recorded before run.py noted the data a run read, so this file cannot say whether the two runs read the same data.
+
+sharpe_net_development: +0.3343 -> +0.4767, a difference of +0.1425
+
+paired over 81 periods both runs cover:
+  left out: 0 periods only baseline_uge covers, 0 only close_to_close covers
+  mean difference in return per period: +0.002324
+  Newey-West t (3 lags): +0.61
+  twice its standard error, the size a t of 2 needs: 0.007663
+  smallest detectable difference, found 80% of the time, 2.8 standard errors: 0.010729
+  the periods do not separate these two runs
+
+the change helped in 5 of 7 years:
+  2017: +0.0152
+  2018: -0.0193
+  2019: +0.1153
+  2020: -0.0269
+  2021: +0.0778
+  2022: +0.0250
+  2023: +0.0013

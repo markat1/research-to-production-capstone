@@ -1,0 +1,43 @@
+# Trial 34 of my record (26 Nov 2026). A label with the market taken out, ridge unchanged.
+#
+# Question: is there anything beyond beta in this panel? My 33 trials mostly moved how much
+# market risk the book carried (the runs furthest ahead of equal weight all have a beta above 1;
+# the baseline's alpha is -0.35% a year, t -0.08). The baseline's label is the raw 21-session
+# forward return, so in a rising market the model is rewarded for picking high-beta funds.
+# A label with the market removed asks the question directly, so it is the first step.
+# Everything else stays at the baseline, monthly decisions and the 21-session horizon, so it
+# is one decision changed. (Order of steps taken on the instructor's advice.)
+#
+# The change: label = forward return - trailing beta x the universe's forward return, where the
+# universe's forward return is the equal-weight mean of the raw labels of the same decision and
+# the beta comes from 252 sessions of daily close-to-close returns ending at the decision (two
+# thirds of them required). Nothing after the decision enters the beta. Entry and exit prices
+# are untouched, so the backtest earns exactly what it did; only what the model is asked to
+# predict changes. Needs the edit of 26 Nov to cases/etfs/02_labels.py (market_adjustment,
+# beta_window_sessions; "none" is the default and leaves every earlier run's labels unchanged).
+#
+# Settings fixed before the run and not searched: beta window 252 sessions (one year, the
+# usual convention; no other window is tried), ridge alpha 1.0 as in the baseline.
+#
+# Kept only if all three hold (written before the run):
+#   1. the book's alpha against equal weight, after its beta, is above the baseline's
+#      (-0.35% a year) and positive;
+#   2. the model's mean IC against its own label is positive;
+#   3. the paired Newey-West t against the baseline is not below -2.
+# Holdout: unchanged. It opens only for Holm at 5% over the trial family, now 34 (bar
+# 0.05 / 34 = 0.0015, a t of about 3.0), and the deflated Sharpe note beside the condition.
+#
+# My expectation before the run (26 Nov, before running): the book's beta stays near the
+# baseline's 0.78 or falls, since the ridge baseline was already below 1; the objective moves
+# by less than 0.15 in either direction; the paired t stays below 2 in absolute value, because
+# no change on these 81 months has done otherwise and the baseline's IC is about zero. I do
+# not expect it to clear condition 1 with a t that means anything. If the IC turns clearly
+# positive while the Sharpe does not move, that is the interesting case: ranking without beta.
+#
+#   uv run python cases/etfs/run.py --label mark_residual_label --decision label.market-adjusted \
+#       --config cases/etfs/experiments/mark_residual_label.toml
+#   uv run python cases/etfs/compare.py baseline_okt19 mark_residual_label --tail
+#   uv run python practice/capstone/all_runs_facts.py
+
+[labels]
+market_adjustment = "beta"

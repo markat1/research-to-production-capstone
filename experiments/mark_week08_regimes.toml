@@ -1,0 +1,21 @@
+# Mark, week 8 exercise 5: regime slicing. A declaration read by practice/week_08_exercises_3_5.py.
+# Written and committed before calculating, 17 Oct 2026.
+#
+# Series: baseline_uge net returns (81 monthly periods). Two binary state variables, both known at
+# the decision close before the period they label:
+#   volatility = SPY's 60-session annualized volatility at the decision close, High if at or above
+#                its median over all earlier sessions (expanding, point in time);
+#   trend      = SPY's 126-session return at the decision close, Up if above its earlier median.
+# Three slicings inspected: volatility, trend, and the four-state combination (primary slice).
+# Family level 0.05, Bonferroni-adjusted level 0.05 / 3 = 0.0167. Test: Newey-West (3 lags) Wald
+# test that all state means are equal.
+# Prediction: the largest return and volatility in the high-volatility states, the smallest in
+# low-volatility rising markets; no slicing clears 0.0167 on 81 months; at least one of the four
+# states holds fewer than ten months.
+# Disclosure: Unit 7.9 (4 Oct) inspected these three plus two more slicings at 1%; the results
+# are known. This run charges only the three the exercise names.
+
+[regimes]
+series = "study/etfs/returns/7a17c97a.parquet"
+family_alpha = 0.05
+slicings = ["S1_vol", "S2_trend", "S3_vol_x_trend"]

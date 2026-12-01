@@ -1,0 +1,30 @@
+$ ML4T_OUT=study/etfs uv run python cases/etfs/compare.py 7a17c97a 0a82e52a
+
+baseline_uge (7a17c97a) against vol_21 (0a82e52a)
+
+changed (2):
+  features.volatility_window: 63 -> 21
+  predictions.feature_columns: ['ret_126d', 'sharpe_126d', 'vol_63d'] -> ['ret_126d', 'sharpe_126d', 'vol_21d']
+
+held: 27 decisions identical in both runs
+
+data: baseline_uge and vol_21 were recorded before run.py noted the data a run read, so this file cannot say whether the two runs read the same data.
+
+sharpe_net_development: +0.3343 -> +0.1774, a difference of -0.1569
+
+paired over 81 periods both runs cover:
+  left out: 0 periods only baseline_uge covers, 0 only vol_21 covers
+  mean difference in return per period: -0.002520
+  Newey-West t (3 lags): -0.69
+  twice its standard error, the size a t of 2 needs: 0.007257
+  smallest detectable difference, found 80% of the time, 2.8 standard errors: 0.010159
+  the periods do not separate these two runs
+
+the change helped in 3 of 7 years:
+  2017: -0.1403
+  2018: +0.1192
+  2019: +0.0528
+  2020: -0.2021
+  2021: -0.0151
+  2022: -0.0309
+  2023: +0.0122

@@ -1,0 +1,5 @@
+run_at,label,decision,config,code,from_stage,status,objective,objective_value,fold_low,fold_high,runtime_seconds,output
+2026-10-12T18:46:41+00:00,baseline,none,7a17c97a,ce709498,,completed,sharpe_net_development,0.33425080256207934,-0.8147,2.3988,7.5,/home/markt/dev/maven/stefan-jansen/research-to-production/study/sessions/week-05/etfs
+2026-10-12T18:46:51+00:00,alpha_25,model.linear-regularizer,d6730257,ce709498,,completed,sharpe_net_development,0.3436956632359243,-0.8147,2.4383,5.8,/home/markt/dev/maven/stefan-jansen/research-to-production/study/sessions/week-05/etfs
+2026-10-12T18:46:58+00:00,market_state,feature.count-and-selection,21d843b6,ce709498,,completed,sharpe_net_development,0.3724801868360185,-0.8685,2.3361,5.7,/home/markt/dev/maven/stefan-jansen/research-to-production/study/sessions/week-05/etfs
+2026-10-12T18:47:06+00:00,heavier_penalty,model.alpha+features,72a27c05,ce709498,,completed,sharpe_net_development,0.36926032892993743,-0.8685,2.3889,5.8,/home/markt/dev/maven/stefan-jansen/research-to-production/study/sessions/week-05/etfs

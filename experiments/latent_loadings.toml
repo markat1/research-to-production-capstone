@@ -1,0 +1,33 @@
+# Week 6, alternative 1: a latent feature. Written 12 Oct 2026, before any run.
+#
+# Question: do point-in-time factor loadings improve how the model ranks the funds on each
+# decision date, and does that reach the portfolio's net return?
+#
+# The code edit (03_features.py, reverted after the runs; the code is kept in the weekly memo):
+# on each month-end session, correlation PCA on the funds' daily returns over the trailing 252
+# sessions, funds with a return on every session only; each fund's loadings on the first two
+# directions become pc1_loading and pc2_loading for that date. Signs fixed as in the week 6
+# notebook: the first direction's loadings sum to a positive number, SPY loads positively on the
+# second. Both columns join FEATURES, so every row without loadings is dropped for every run.
+#
+# Because of that row filter, the comparison is between two runs on the same edited code:
+#   latent_rows_baseline: --decision none, the three original feature columns
+#   latent_loadings:      this file, the same three plus the two loadings
+# compare.py should then list one change, predictions.feature_columns, and no code change.
+#
+# Objective, as the week asks: the information coefficient per decision (08_diagnostics ic_mean,
+# ic_t_hac; note Q057, it is Pearson), read beside sharpe_net_development and compare.py's
+# paired Newey-West t on net returns.
+#
+# Expectation: the IC rises, as in the notebook (rank IC 0.000 -> 0.062, NW t 2.18 on rows with
+# loadings, gain concentrated in 2017-2019). The net-return difference does not separate from
+# period noise (t below 2): week 5 showed IC and Sharpe can move apart, and a gain in three of
+# seven years leaves a monthly paired test with little to work with.
+#
+#   uv run python cases/etfs/run.py --label latent_rows_baseline --decision none
+#   uv run python cases/etfs/run.py --label latent_loadings --decision feature.latent-loadings \
+#       --config cases/etfs/experiments/latent_loadings.toml
+#   uv run python cases/etfs/compare.py latent_rows_baseline latent_loadings
+
+[predictions]
+feature_columns = ["ret_126d", "sharpe_126d", "vol_63d", "pc1_loading", "pc2_loading"]

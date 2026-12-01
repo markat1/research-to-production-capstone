@@ -1,0 +1,18 @@
+# Mark, week 8 exercise 3: tail estimator proposal. A declaration, not a run.py configuration:
+# practice/week_08_exercises_3_5.py reads it. Written and committed before calculating, 17 Oct 2026.
+#
+# Series: baseline_uge net returns, study/etfs/returns/7a17c97a.parquet (81 monthly periods).
+# Horizon one month (one holding period); tail probability 5%; trailing window 36 periods, so the
+# first estimate is for period 37 and every estimate uses only the 36 returns before it.
+# Estimators: historical (empirical 5% quantile and mean beyond it) and Gaussian.
+# Prediction: the two thresholds differ most around volatility changes (2020, 2022), not in
+# ordinary months. Rejection criterion, fixed now: reject an estimator whose Kupiec p is below
+# 0.05, or whose breaches come two months in a row more than once. With 45 estimates (2.25
+# breaches expected) the count test has little power; this is stated before the result.
+# Disclosure: Unit 7.7 (4 Oct) ran this window on this series; the result is known.
+
+[tail]
+series = "study/etfs/returns/7a17c97a.parquet"
+tail_probability = 0.05
+window = 36
+estimators = ["historical", "gaussian"]

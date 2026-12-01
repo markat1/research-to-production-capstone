@@ -1,0 +1,35 @@
+# Trial 35 of my record (26 Nov 2026). The same market-adjusted label with gradient boosting.
+#
+# The new label is tested with ridge and gradient boosting only: the networks added nothing I
+# could measure, and every model added is another trial.
+# Gradient boosting is where my record showed the beta story most clearly: the course's
+# LightGBM run has a beta of 1.22 to equal weight and an alpha of +0.69% a year (t 0.22).
+# If the raw label taught the trees to pick high-beta funds, this label should bring the
+# beta down towards 1 and leave whatever ranking the trees have.
+#
+# The change against the `lightgbm` run (4fd3fca7): the label only. LightGBM stays at the
+# course's defaults in cases/models/lightgbm.toml (31 leaves, seed 42, tree count chosen inside
+# each training window), fixed before the run and not searched. Compare with `lightgbm`, not
+# with ridge: that pair differs in one decision. Declared together with trial 34, before either
+# was run; run after trial 34 has been read.
+#
+# Kept only if all three hold (written before the run):
+#   1. the book's beta to equal weight is below the `lightgbm` run's 1.22;
+#   2. its alpha after beta is above the `lightgbm` run's +0.69% a year;
+#   3. the paired Newey-West t against `lightgbm` is not below -2.
+#
+# My expectation before the run (26 Nov): beta falls below 1.22, probably towards 1; the
+# objective falls rather than rises, because part of the lightgbm run's 0.47 was market risk in
+# a rising market; alpha is not separable from zero either way (|t| below 2).
+#
+#   uv run python cases/etfs/run.py --label mark_residual_label_lightgbm \
+#       --decision label.market-adjusted \
+#       --config cases/etfs/experiments/mark_residual_label_lightgbm.toml
+#   uv run python cases/etfs/compare.py lightgbm mark_residual_label_lightgbm --tail
+#   uv run python practice/capstone/all_runs_facts.py
+
+[labels]
+market_adjustment = "beta"
+
+[predictions]
+model = "lightgbm"

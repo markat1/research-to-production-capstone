@@ -1,0 +1,29 @@
+$ ML4T_OUT=study/etfs uv run python cases/etfs/compare.py 7a17c97a 3837b14a
+
+baseline_uge (7a17c97a) against expensive_execution (3837b14a)
+
+changed (1):
+  backtest.cost_per_leg_bps: 10.0 -> 25.0
+
+held: 28 decisions identical in both runs
+
+data: baseline_uge and expensive_execution were recorded before run.py noted the data a run read, so this file cannot say whether the two runs read the same data.
+
+sharpe_net_development: +0.3343 -> +0.2372, a difference of -0.0971
+
+paired over 81 periods both runs cover:
+  left out: 0 periods only baseline_uge covers, 0 only expensive_execution covers
+  mean difference in return per period: -0.001214
+  Newey-West t (3 lags): -14.26
+  twice its standard error, the size a t of 2 needs: 0.000170
+  smallest detectable difference, found 80% of the time, 2.8 standard errors: 0.000238
+  the periods do separate these two runs
+
+the change helped in 0 of 7 years:
+  2017: -0.0172
+  2018: -0.0158
+  2019: -0.0203
+  2020: -0.0154
+  2021: -0.0112
+  2022: -0.0088
+  2023: -0.0097

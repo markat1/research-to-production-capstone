@@ -1,0 +1,28 @@
+# Mark, week 7 floor (alternative 2). Written and committed before the run, 17 October 2026.
+#
+# Question: among the ten funds the baseline already selects, does dividing the capital by
+# 1 / vol_63d instead of equally raise the development objective, and does any gain come from
+# dividing capital between risky funds or from the book sitting mostly in a cash-like fund (BIL)?
+#
+# Disclosure: the week 7 course notebook already ran this rule on the same case
+# (+0.4449 against +0.3343, paired NW t +0.41, BIL up to 91% of the book). This run is the floor
+# on Mark's own record, not a new discovery, and it is one trial in the week 9 count.
+#
+# Read, with nothing chosen afterwards:
+#   1. compare.py: allocator_code_check -> mark_inverse_volatility. Only positions.weights may change.
+#      The objective difference counts only with a paired Newey-West |t| >= 2.
+#   2. Turnover and annual cost beside the objective (study/etfs/returns/<config>.parquet).
+#   3. Concentration from 06_positions.parquet: mean largest weight, share of decisions with one
+#      fund above 0.5, mean effective positions 1 / sum(w^2), the fund most often largest.
+# Keep the rule only if (1) separates and (3) shows no single fund above 0.5 on more than one
+# decision in ten. Otherwise record it as not separated, with the concentration that explains it.
+#
+# Step 0 (code check, before this file): the edited 06_positions.py with default decisions
+#   uv run python cases/etfs/run.py --label allocator_code_check --decision none
+# must reproduce baseline_uge (+0.3343, difference +0.0000). It is a copy of the baseline, not a trial.
+#
+#   uv run python cases/etfs/run.py --label mark_inverse_volatility --decision portfolio.allocator \
+#       --config cases/etfs/experiments/mark_inverse_volatility.toml
+
+[positions]
+weights = "inverse_volatility"

@@ -1,0 +1,30 @@
+$ ML4T_OUT=study/sessions/week-08/etfs uv run python cases/etfs/compare.py 472a65e9 67daf127
+
+baseline (472a65e9) against turnover_25_zero_cost (67daf127)
+
+changed (2):
+  backtest.cost_per_leg_bps: 10.0 -> 0.0
+  backtest.turnover_limit: 0.0 -> 0.25
+
+held: 28 decisions identical in both runs
+
+data: baseline and turnover_25_zero_cost were recorded before run.py noted the data a run read, so this file cannot say whether the two runs read the same data.
+
+sharpe_net_development: +0.3343 -> +0.5952, a difference of +0.2610
+
+paired over 81 periods both runs cover:
+  left out: 0 periods only baseline covers, 0 only turnover_25_zero_cost covers
+  mean difference in return per period: +0.003149
+  Newey-West t (3 lags): +1.27
+  twice its standard error, the size a t of 2 needs: 0.004958
+  smallest detectable difference, found 80% of the time, 2.8 standard errors: 0.006941
+  the periods do not separate these two runs
+
+the change helped in 6 of 7 years:
+  2017: -0.0045
+  2018: +0.0049
+  2019: +0.1654
+  2020: +0.0020
+  2021: +0.0295
+  2022: +0.0137
+  2023: +0.0440

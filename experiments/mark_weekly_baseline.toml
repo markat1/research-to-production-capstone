@@ -1,0 +1,48 @@
+# The baseline decided every week on a five-session label (26 Nov 2026). Declared before running.
+#
+# Why: on 81 monthly periods the smallest difference my comparisons can detect has a median of
+# 0.7% a month, and none of 34 trials separates. Deciding more often
+# is the strongest lever on that: a five-session forward return with a decision every week
+# (horizon_sessions = 5, decision_schedule = "week end", periods_per_year = 52 in stages 7
+# and 8) gives about 360 decisions over the development period instead of 81. The extra power
+# only counts when both runs in a comparison use the same frequency, so the baseline is run
+# weekly once and later changes are tested against it. Turnover and costs rise with
+# frequency, so gross is read against net as well. (Approach taken on the instructor's advice.)
+#
+# What this run is: not a challenger to the monthly baseline but the reference for a weekly
+# family. Everything else is the baseline: ridge alpha 1.0, the same three features (126-day
+# trend and Sharpe, 63-day volatility), top ten in equal weight, long only, 10 bp per leg,
+# raw label (market_adjustment "none"). It is a new configuration, so I count it as a trial
+# (the 35th or 36th, depending on whether the LightGBM residual-label trial has run).
+#
+# What I will read, in this order (the course's four readings):
+#   1. IC per decision with its t (stage 8);
+#   2. the book against equal weight on the same weeks, with beta and alpha
+#      (practice/capstone/all_runs_facts.py);
+#   3. gross against net, and turnover;
+#   4. sign by year.
+# A comparison with the monthly baseline is not a test of anything: compare.py compounds the
+# weeks to months and is back at 81 observations.
+#
+# My expectation before the run (26 Nov, before running): the run completes with about 360
+# decisions. Gross Sharpe is in the neighbourhood of the monthly baseline's 0.40, because the
+# features are the same slow ones and the monthly IC is about zero, so I expect a weekly IC of
+# about zero too (|t| below 2). Net Sharpe is lower than the monthly 0.33, because the book
+# trades four times as often at the same 10 bp per leg: I expect costs of 2% to 4% a year
+# against 1% monthly, and a beta below 1 as in the baseline. The useful outcome is not the level
+# but the smallest detectable difference of later weekly comparisons, which should be well under
+# the monthly 0.7% a month when expressed per year.
+#
+#   uv run python cases/etfs/run.py --label mark_weekly_baseline --decision schedule.weekly \
+#       --config cases/etfs/experiments/mark_weekly_baseline.toml
+#   uv run python practice/capstone/baseline_facts.py <digest printed by the run>
+
+[labels]
+horizon_sessions = 5
+decision_schedule = "week end"
+
+[backtest]
+periods_per_year = 52
+
+[diagnostics]
+periods_per_year = 52

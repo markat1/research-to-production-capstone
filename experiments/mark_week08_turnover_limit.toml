@@ -1,0 +1,21 @@
+# Mark, week 8 exercise 2 (and the week 8 "after": a control proposed with its effect stated first).
+# Written and committed before the run, 17 October 2026.
+#
+# Failure to limit: scheduled rebalancing consuming the edge. The baseline trades about 9.7 times
+# capital a year (0.81 a month) and pays about 1% of capital a year in cost.
+# Control: turnover_limit = 0.25 (the course's supplied value), nothing else changed.
+#
+# Prediction (direction, against baseline_uge): requested turnover unchanged; actual turnover and
+# direct cost fall sharply; the limit binds in most months; maximum name weight about unchanged;
+# worst month and maximum drawdown may move either way (a slower book holds yesterday's funds
+# longer, week 8 notebook section 2); annualized return may move either way.
+#
+# Disclosure: the same configuration was run by the assistant on 4 October outside this ledger
+# (Unit 7.6: Sharpe 0.575, binding in all 81 periods) and is already a member of the Unit 8.2
+# correction family, so this row repeats a known configuration rather than adding a new one.
+#
+#   uv run python cases/etfs/run.py --label mark_turnover_limit --decision risk.exposure-control \
+#       --config cases/etfs/experiments/mark_week08_turnover_limit.toml
+
+[backtest]
+turnover_limit = 0.25

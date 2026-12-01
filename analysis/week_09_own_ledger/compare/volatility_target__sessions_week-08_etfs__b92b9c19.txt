@@ -1,0 +1,40 @@
+$ ML4T_OUT=study/sessions/week-08/etfs uv run python cases/etfs/compare.py 472a65e9 b92b9c19 --tail
+
+baseline (472a65e9) against volatility_target (b92b9c19)
+
+changed (1):
+  backtest.target_volatility: 0.0 -> 0.1
+
+held: 29 decisions identical in both runs
+
+data: baseline and volatility_target were recorded before run.py noted the data a run read, so this file cannot say whether the two runs read the same data.
+
+sharpe_net_development: +0.3343 -> +0.3062, a difference of -0.0281
+
+paired over 81 periods both runs cover:
+  left out: 0 periods only baseline covers, 0 only volatility_target covers
+  mean difference in return per period: -0.001062
+  Newey-West t (3 lags): -0.87
+  twice its standard error, the size a t of 2 needs: 0.002450
+  smallest detectable difference, found 80% of the time, 2.8 standard errors: 0.003430
+  the periods do not separate these two runs
+
+the change helped in 4 of 7 years, and made no difference in 1:
+  2017: +0.0000
+  2018: +0.0027
+  2019: +0.0055
+  2020: -0.0687
+  2021: -0.0457
+  2022: +0.0020
+  2023: +0.0181
+
+left tail over the same 81 periods, 5,000 paired resamples in blocks of 5 periods:
+                           baseline  volatility_target  difference  2 x SE
+  worst period              -11.75%             -8.87%    +2.88 pp
+  CVaR 95%                   -8.78%             -7.30%    +1.48 pp  1.23 pp
+  max drawdown              -24.92%            -23.76%    +1.16 pp  4.09 pp
+  CVaR, equal vol            -8.78%             -8.97%    -0.19 pp  1.25 pp
+  equal vol: volatility_target scaled to the volatility of baseline
+  CVaR 95%: the difference is larger than twice its standard error
+  max drawdown: the difference is smaller than twice its standard error
+  CVaR, equal vol: the difference is smaller than twice its standard error

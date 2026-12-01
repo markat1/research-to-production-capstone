@@ -1,0 +1,58 @@
+# Every decision this run used, defaults included. Pass it back with --config
+# Code digest of the modules that ran: 9309fe65
+
+[backtest]
+cost_per_leg_bps = 10.0
+drawdown_exposure = 0.0
+drawdown_limit = 0.0
+max_leverage = 1.0
+periods_per_year = 12
+target_volatility = 0.0
+turnover_limit = 0.0
+volatility_window = 12
+
+[diagnostics]
+objective = "sharpe_net_development"
+periods_per_year = 12
+
+[features]
+sessions_per_year = 252
+state_window = 63
+trend_window = 126
+volatility_window = 63
+
+[labels]
+decision_schedule = "month end"
+horizon_sessions = 21
+price_column = "open"
+
+[observations]
+duplicate_policy = "last"
+require_positive_volume = false
+
+[positions]
+gross_exposure = 1.0
+holdings = 10
+max_position_weight = 0.0
+stop_loss_pct = 0.0
+trailing_stop_pct = 0.0
+weights = "equal"
+
+[predictions]
+feature_columns = ["ret_126d", "sharpe_126d", "vol_63d"]
+model = "cae"
+
+[predictions.cae]
+batch_size = 10000
+checkpoint_interval = 5
+device = "auto"
+epochs = 50
+hidden_units = []
+l1_penalty = 0.0001
+learning_rate = 0.001
+n_factors = 3
+seed = 42
+
+[splits]
+boundary_offset_days = 0
+minimum_training_years = 11

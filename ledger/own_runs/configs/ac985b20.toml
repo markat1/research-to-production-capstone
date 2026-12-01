@@ -1,0 +1,46 @@
+# Every decision this run used, defaults included. Pass it back with --config
+
+[backtest]
+cost_per_leg_bps = 10.0
+drawdown_exposure = 0.0
+drawdown_limit = 0.0
+max_leverage = 1.0
+periods_per_year = 12
+target_volatility = 0.0
+turnover_limit = 0.0
+volatility_window = 12
+
+[diagnostics]
+objective = "sharpe_net_development"
+periods_per_year = 12
+
+[features]
+sessions_per_year = 252
+state_window = 63
+trend_window = 126
+volatility_window = 63
+
+[labels]
+decision_schedule = "month end"
+horizon_sessions = 21
+price_column = "open"
+
+[observations]
+duplicate_policy = "last"
+require_positive_volume = false
+
+[positions]
+gross_exposure = 1.0
+holdings = 10
+max_position_weight = 0.0
+stop_loss_pct = 0.0
+trailing_stop_pct = 0.0
+weights = "equal"
+
+[predictions]
+alpha = 1.0
+feature_columns = ["ret_126d", "sharpe_126d", "vol_63d"]
+
+[splits]
+boundary_offset_days = 0
+minimum_training_years = 11

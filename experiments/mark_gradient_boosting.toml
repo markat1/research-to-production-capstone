@@ -1,0 +1,24 @@
+# Renamed from gradient_boosting.toml on 19 Oct 2026, when the course update (c1cdeb0) added its
+# own gradient_boosting.toml (model = "lightgbm"). This file is the record of Mark's 12 Oct run
+# (ledger row gradient_boosting, config 3b359c14); its contents are unchanged below.
+#
+# Question: does gradient boosting rank the funds better than the ridge, with everything
+# else held fixed? The week 5 notebook found boosting over ridge as the one pair of fifteen
+# with t above two (8 funds, daily); this tests that lead on the case.
+#
+# The edit: fit_and_predict in cases/etfs/05_predictions.py replaced by
+# HistGradientBoostingRegressor(learning_rate=0.05, max_iter=100, max_leaf_nodes=15,
+# l2_regularization=1.0, early_stopping=False, random_state=7), the week 5 notebook's settings,
+# and MODEL_ID set to "gbm". No decision changes, so compare.py reports the edit on a code: line.
+#
+# My expectation before the run (written 12 Oct, before running): the Sharpe ratio moves,
+# in either direction, but the paired Newey-West t stays below 2. Reasons from the course:
+# none of this week's three alternatives separated from period noise (t +1.48, +0.90, +0.88);
+# in the notebook boosting's own mean IC was not separated from zero (t 1.18), and its one
+# t above two was the largest of fifteen comparisons chosen after the table was seen; and with
+# three features there are few interactions or thresholds for trees to find beyond what the
+# ridge already uses. Boosting will cost more to fit than the ridge's one linear solve.
+#
+#   uv run python cases/etfs/run.py --label gradient_boosting --decision model.family \
+#       --config cases/etfs/experiments/gradient_boosting.toml
+#   uv run python cases/etfs/compare.py baseline_uge gradient_boosting

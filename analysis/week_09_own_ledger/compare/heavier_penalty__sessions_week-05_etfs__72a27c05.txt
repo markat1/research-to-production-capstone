@@ -1,0 +1,30 @@
+$ ML4T_OUT=study/sessions/week-05/etfs uv run python cases/etfs/compare.py 7a17c97a 72a27c05
+
+baseline (7a17c97a) against heavier_penalty (72a27c05)
+
+changed (2):
+  predictions.alpha: 1.0 -> 25.0
+  predictions.feature_columns: ['ret_126d', 'sharpe_126d', 'vol_63d'] -> ['ret_126d', 'sharpe_126d', 'vol_63d', 'corr_spy_tlt_63d']
+
+held: 27 decisions identical in both runs
+
+data: baseline and heavier_penalty were recorded before run.py noted the data a run read, so this file cannot say whether the two runs read the same data.
+
+sharpe_net_development: +0.3343 -> +0.3693, a difference of +0.0350
+
+paired over 81 periods both runs cover:
+  left out: 0 periods only baseline covers, 0 only heavier_penalty covers
+  mean difference in return per period: +0.000414
+  Newey-West t (3 lags): +0.88
+  twice its standard error, the size a t of 2 needs: 0.000942
+  smallest detectable difference, found 80% of the time, 2.8 standard errors: 0.001319
+  the periods do not separate these two runs
+
+the change helped in 3 of 7 years:
+  2017: -0.0007
+  2018: -0.0135
+  2019: -0.0000
+  2020: -0.0010
+  2021: +0.0298
+  2022: +0.0090
+  2023: +0.0098

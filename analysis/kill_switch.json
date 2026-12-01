@@ -1,0 +1,7 @@
+{
+  "trigger": "daily shadow return below -3.75% at the close",
+  "confirmation": "one completed daily close",
+  "action": "flatten at the next open (exit cost 3 x 10 bp) and stay out at least 5 sessions",
+  "authority": "risk owner (Mark); automatic; any override written down",
+  "restart": "after 5 sessions out and no daily loss of 1.875% or more in the last 5; re-enter at the next open (10 bp)"
+}

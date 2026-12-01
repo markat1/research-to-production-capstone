@@ -1,0 +1,41 @@
+$ ML4T_OUT=study/etfs uv run python cases/etfs/compare.py 472a65e9 c51bee12
+
+baseline_okt19 (472a65e9) against cae (c51bee12)
+
+changed (1):
+  predictions.model: 'ridge' -> 'cae'
+
+held: 28 decisions identical in both runs
+
+data: baseline_okt19 and cae were recorded before run.py noted the data a run read, so this file cannot say whether the two runs read the same data.
+
+settings of a model only one run fits (10):
+  predictions.cae.batch_size = 10000, fitted only by cae
+  predictions.cae.checkpoint_interval = 5, fitted only by cae
+  predictions.cae.device = 'auto', fitted only by cae
+  predictions.cae.epochs = 50, fitted only by cae
+  predictions.cae.hidden_units = [32], fitted only by cae
+  predictions.cae.l1_penalty = 0.0001, fitted only by cae
+  predictions.cae.learning_rate = 0.001, fitted only by cae
+  predictions.cae.n_factors = 3, fitted only by cae
+  predictions.cae.seed = 42, fitted only by cae
+  predictions.ridge.alpha = 1.0, fitted only by baseline_okt19
+
+sharpe_net_development: +0.3343 -> +0.3041, a difference of -0.0301
+
+paired over 81 periods both runs cover:
+  left out: 0 periods only baseline_okt19 covers, 0 only cae covers
+  mean difference in return per period: -0.000271
+  Newey-West t (3 lags): -0.12
+  twice its standard error, the size a t of 2 needs: 0.004531
+  smallest detectable difference, found 80% of the time, 2.8 standard errors: 0.006344
+  the periods do not separate these two runs
+
+the change helped in 4 of 7 years:
+  2017: +0.0253
+  2018: -0.0005
+  2019: +0.0243
+  2020: +0.0699
+  2021: -0.1007
+  2022: -0.0661
+  2023: +0.0258

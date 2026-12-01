@@ -1,0 +1,15 @@
+# Week 6 exercise 3 (firm panel, week-06/notebook-mine-ex3.ipynb). Not read by run.py: this
+# exercise changes a notebook parameter, not a case decision. Written 12 Oct 2026, before running.
+#
+# Objective: pricing.
+# Single parameter change: RP_KAPPA 25 -> 50 in section 3. Everything else fixed: released
+# validation panel, 80 firms, 48-month fitting window, 12-month evaluation window, two factors,
+# six characteristics, RIDGE_PENALTY 10.
+# Primary metric: RP-PCA training pricing MAE.
+# Expected direction: down, from 0.0092 to about 0.0045. The notebook's own kappa grid (cell 55)
+# already shows this, so the primary result is known in advance; the open part is the spillover.
+# Spillover expectation: variance share falls only slightly (0.570 -> about 0.567). Conditional
+# and static RMSE and mean rank IC: no expected improvement. Section 4 showed RP-PCA's lower
+# training pricing error did not carry over to the test assets, so a stronger penalty is not
+# expected to help held-out exposure or prediction. Twelve evaluation months cannot separate
+# the IC from zero either way.

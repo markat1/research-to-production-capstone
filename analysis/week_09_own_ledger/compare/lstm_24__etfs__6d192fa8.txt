@@ -1,0 +1,43 @@
+$ ML4T_OUT=study/etfs uv run python cases/etfs/compare.py 472a65e9 6d192fa8
+
+baseline_okt19 (472a65e9) against lstm_24 (6d192fa8)
+
+changed (1):
+  predictions.model: 'ridge' -> 'lstm'
+
+held: 28 decisions identical in both runs
+
+data: baseline_okt19 and lstm_24 were recorded before run.py noted the data a run read, so this file cannot say whether the two runs read the same data.
+
+settings of a model only one run fits (12):
+  predictions.lstm.batch_size = 2048, fitted only by lstm_24
+  predictions.lstm.checkpoint_interval = 5, fitted only by lstm_24
+  predictions.lstm.device = 'auto', fitted only by lstm_24
+  predictions.lstm.dropout = 0.1, fitted only by lstm_24
+  predictions.lstm.epochs = 100, fitted only by lstm_24
+  predictions.lstm.hidden_size = 64, fitted only by lstm_24
+  predictions.lstm.learning_rate = 0.001, fitted only by lstm_24
+  predictions.lstm.lookback = 24, fitted only by lstm_24
+  predictions.lstm.n_layers = 2, fitted only by lstm_24
+  predictions.lstm.seed = 42, fitted only by lstm_24
+  predictions.lstm.weight_decay = 0.0001, fitted only by lstm_24
+  predictions.ridge.alpha = 1.0, fitted only by baseline_okt19
+
+sharpe_net_development: +0.3343 -> +0.5534, a difference of +0.2192
+
+paired over 81 periods both runs cover:
+  left out: 0 periods only baseline_okt19 covers, 0 only lstm_24 covers
+  mean difference in return per period: +0.003164
+  Newey-West t (3 lags): +1.86
+  twice its standard error, the size a t of 2 needs: 0.003395
+  smallest detectable difference, found 80% of the time, 2.8 standard errors: 0.004753
+  the periods do not separate these two runs
+
+the change helped in 7 of 7 years:
+  2017: +0.0161
+  2018: +0.0177
+  2019: +0.0273
+  2020: +0.0661
+  2021: +0.0323
+  2022: +0.0298
+  2023: +0.0669
