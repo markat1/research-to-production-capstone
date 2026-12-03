@@ -2,152 +2,167 @@
 
 **Capstone, ML4T Research to Production, cohort 2. Mark, December 2026.**
 
-The runs behind this report are in my repository <https://github.com/markat1/research-to-production-capstone>. It holds only my own files: the ledger with its configurations and return series (`ledger/`), my weekly memos (`memos/`) and my experiment files (`experiments/`); the `README.md` there says what is where.
+**Repository:** <https://github.com/markat1/research-to-production-capstone>
 
-Case: `cases/etfs`, a monthly rotation across 100 ETFs. Baseline: ridge regression on three features, the top ten funds in equal weight, long only, 10 bp per leg; digest `472a65e9`, net development Sharpe ratio 0.33 over 81 months (January 2017 to September 2023). **Conclusion: revise.**
+The repository holds the baseline stage by stage, the sensitivity ranking with every detail of each comparison, the ledger with every run's configuration and returns, the weekly memos and the experiment files. The [README](https://github.com/markat1/research-to-production-capstone#readme) says what is where.
 
-Two rules run through the report: I never report a difference without its uncertainty, and I change one decision at a time, written down before the run.
+## Case and baseline
 
-## 1. Findings
+**Case.** This case tests a monthly ETF rotation strategy. Every month a model ranks 100 exchange-traded funds by forecast return, and the ten highest-ranked are held until the next month.
 
-**1. The strategy does not beat holding everything.** It ranks 100 ETFs every month with a ridge model and buys the top ten in equal weight. Over 81 months it earned a Sharpe ratio of 0.33 after costs; holding all 100 funds in equal weight earned 0.48. It was ahead in 34 of the 81 months. The difference is not statistically reliable (t -0.42), but it points the wrong way.
+**Baseline.** A ridge regression ranks the funds from three signals: six-month trend, six-month Sharpe ratio and three-month volatility. The ten highest-ranked funds are held in equal weight, long only, at a cost of 10 bp per leg. From January 2017 to September 2023, 81 months, its net Sharpe ratio is 0.33.
 
-**2. The model does not rank the funds.** The rank correlation between forecasts and outcomes is about zero (the course measures -0.002 over 82 decisions). The book's beta to the equal-weight universe is 0.78, and once the market's part is taken out the alpha is -0.35% a year (t -0.08). What the strategy earns comes from holding funds that move with the market, not from choosing the right ones. Even its return before costs, 6.0% a year, cannot be told apart from zero (t 1.07).
+**Data.** Daily prices and volume for 100 ETFs from January 2006 to December 2025, from the course's frozen data release. The holdout, from January 2024, is sealed.
 
-**3. Cost is not the problem.** Raising the cost from 10 to 25 bp per trade lowers the Sharpe ratio to 0.24, and removing it raises it to 0.40. Those differences are certain (t about 14) only because they are arithmetic: the same trades with a different bill. Even with free trading the book stays below equal weight. The break-even cost is 62 bp against the 10 I pay, with an interval that includes zero. The open question is the edge, not the cost.
+**Why ridge stays as the baseline.** I compared seven other models with ridge on the same 81 months, month by month. Their Sharpe ratios range from 0.01 to 0.62, against 0.33 for ridge. The largest difference, gradient boosting's, is 0.56% a month, and a difference had to be about 0.85% a month before 81 months could detect it. No paired t reaches 2. Because no difference is statistically significant, the simplest model stays.
 
-**4. What my trials moved was mostly market risk.** I ran 36 trials, each changing one decision, and read every one against equal weight. The runs furthest ahead all carry a beta above 1: gradient boosting 1.17, one-factor IPCA 1.54, the longer label 1.12, LightGBM up to 1.22. For IPCA the lead is 4.7% a year and the alpha 1.0%. The stops and risk rules go the other way: beta 0.3 to 0.6, and in a rising market they all trail. A trial looked better when it took more market risk and worse when it took less. No run beats equal weight in a way the data can see (largest t 1.27), and no alpha separates from zero (largest t 0.98). When I took the market out of the label, the ridge book moved into Treasury bills and short bonds (beta 0.31) and failed its conditions, while gradient boosting on the same label brought its beta from 1.22 to 1.03 with no loss of return (paired t -0.02).
+## 1. Findings: can the baseline be improved, and what did my trials move?
 
-**5. One pattern held: tight trailing stops cut the worst months.** The trailing stop is the only decision with a dose response the data can see. Loosening it from 4% to 5% makes the average of the worst months 0.8 points worse, and from 5% to 8% another 2.2 points; at the larger step the difference survives scaling both books to the same volatility. Two caveats: the book then holds about a third of the market's risk (beta 0.31) and its return after beta cannot be told apart from zero, and the backtest assumes a stop fills at its level, which daily data cannot check.
+I changed one thing at a time, ran the strategy again on the same 81 months, and measured the difference from the baseline. Each result decided the next change.
 
-**How confident I am.** I believe the baseline has no measurable edge over holding the universe, and that the differences between my trials are differences in market exposure. I am confident in the first: every reading points the same way and the course's numbers match mine. I am less sure of the second as a general statement: it rests on 81 months of one rising market and on one change at a time. No trial clears Holm at 5% over the family, so the holdout stays sealed and I have not looked at it.
+##### First: how returns are measured
 
-## 2. Sensitivity ranking
+I began with the most basic choice, the prices returns are measured from. Close to close gives 0.48 against 0.33, but the paired t is 0.61. I kept open to open, the first price the strategy can trade at, and moved on to what the model is given.
 
-Every decision I varied, grouped by the stage where it is made and ordered by the size of the change in the objective. Each row is `compare.py <baseline> <run>`: a paired comparison on the periods both runs cover, with a Newey-West t. Mean difference and smallest detectable difference are per period, in basis points. † marks |t| below 2. Where two runs cover different periods, the objective change is the one on the shared periods.
+##### Then: what the model sees
 
-**Data (01_observations / price convention)**
+If the prices were not the issue, the signals might be. A one-year trend gives 0.44 (t 0.18), a one-month volatility 0.18 (t -0.69), and two added signals +0.13 and +0.04 (t 1.07 and 0.90). None is significant. This gave me a rule: a higher Sharpe ratio with a t near zero is a different strategy, not a measured improvement. What the model sees moved nothing, so I turned to what it is asked to predict.
 
-| Run | What changed | Objective change | Mean diff / period | NW t | Smallest detectable / period | Separates? | Years helped | Tail (risk rules) |
-|---|---|---|---|---|---|---|---|---|
-| `close_to_close` `0a2ca490` | labels.price_column: open -> close | +0.1425 | +23.2 bp | +0.61 † | 107 bp | no | 5 of 7 |  |
+##### Then: what the model is asked to predict
 
-**Labels (02_labels)**
+Signals are only as useful as the target they explain, so I lengthened the horizon from 21 sessions to 63. That run ends at 0.63, the highest number in my record, but on the 79 months both runs share the difference is +0.19 (t 1.29). A second rule followed: read every comparison on the shared periods. Neither inputs nor target had made a significant difference, which left the model.
 
-| Run | What changed | Objective change | Mean diff / period | NW t | Smallest detectable / period | Separates? | Years helped | Tail (risk rules) |
-|---|---|---|---|---|---|---|---|---|
-| `longer_horizon` `589be590` (n=79 [2 periods only baseline_uge covers, 0 only longer_horizon covers]) | labels.horizon_sessions: 21 -> 63 | +0.1862 on the 79 shared months (+0.2924 on each run's own months) | +43.2 bp | +1.29 † | 94 bp | no | 5 of 7 |  |
-| `quarterly_rotation` `27b551df` (n=24 [9 periods of baseline_uge and 1 of quarterly_rotation outside the paired periods]) | diagnostics.periods_per_year: 12 -> 4 ; labels.decision_schedule: month end -> quarter end ; la | +0.0428 on the 24 shared quarters (+0.1509 on each run's own periods) | +142.2 bp | +1.27 † | 314 bp | no | 5 of 6 |  |
-| `mark_residual_label` `e22fd488` (trial 34, run 26 November) | labels.market_adjustment: none -> beta (forward return minus trailing 252-session beta times the universe's forward return) | -0.1819 | -32.7 bp | -0.83 † | 110 bp | no | 3 of 7 | CVaR +3.83 pp (2 SE 1.64); at equal vol -1.60 pp (2 SE 1.97) |
-| `mark_residual_label_lightgbm` `6d6cad86` (run 28 November; against `lightgbm` `4fd3fca7`, not the ridge baseline) | labels.market_adjustment: none -> beta, with LightGBM at its defaults | +0.0733 | -0.7 bp | -0.02 † | 96 bp | no | 3 of 7 | CVaR +3.76 pp (2 SE 4.20); at equal vol +2.21 pp (2 SE 4.02) |
+##### Then: the model itself
 
-**Features (03_features)**
+Seven other models against ridge, as described above: no significant difference. Every part of the forecast had now been changed without a reliable gain, so I turned to what is done with the forecast.
 
-| Run | What changed | Objective change | Mean diff / period | NW t | Smallest detectable / period | Separates? | Years helped | Tail (risk rules) |
-|---|---|---|---|---|---|---|---|---|
-| `vol_21` `0a82e52a` | features.volatility_window: 63 -> 21 ; features -> [ret_126d, sharpe_126d, vol_21d] | -0.1569 | -25.2 bp | -0.69 † | 102 bp | no | 3 of 7 |  |
-| `latent_loadings` `aac50086` | features -> [ret_126d, sharpe_126d, vol_63d, pc1_loading, pc2_loading] | +0.1294 | +23.8 bp | +1.07 † | 62 bp | no | 3 of 7 |  |
-| `trend_252` `00f1b978` | features.trend_window: 126 -> 252 ; features -> [ret_252d, sharpe_252d, vol_63d] | +0.1081 | +7.0 bp | +0.18 † | 108 bp | no | 4 of 7 |  |
-| `market_state` `21d843b6` | features -> [ret_126d, sharpe_126d, vol_63d, corr_spy_tlt_63d] | +0.0382 | +4.4 bp | +0.90 † | 14 bp | no | 4 of 7 |  |
+##### Then: what is held, and the risk rules
 
-**Model (05_predictions)**
+Five funds instead of ten gives +0.11 (t 1.16) with worse worst months: concentration, not a better strategy. None of ten risk rules changes the mean return significantly. A 25% turnover limit gains most (+0.24, t 1.17), but four fifths of the gain remains at zero cost, so it is not a cost saving.
 
-| Run | What changed | Objective change | Mean diff / period | NW t | Smallest detectable / period | Separates? | Years helped | Tail (risk rules) |
-|---|---|---|---|---|---|---|---|---|
-| `nbeats` `830f9920` | model: ridge -> nbeats | -0.3193 | -39.6 bp | -0.99 † | 111 bp | no | 3 of 7 |  |
-| `gradient_boosting` `3b359c14` | model: ridge -> gradient boosting (older code, `code:` line in compare) | +0.2811 | +56.2 bp | +1.86 † | 85 bp | no | 6 of 7 |  |
-| `lstm_24` `6d192fa8` | model: ridge -> lstm | +0.2192 | +31.6 bp | +1.86 † | 48 bp | no | 7 of 7 |  |
-| `lstm` `b0095d5f` | model: ridge -> lstm | +0.2001 | +29.6 bp | +1.46 † | 57 bp | no | 5 of 7 |  |
-| `ipca` `580e1874` | model: ridge -> ipca | -0.1698 | -20.9 bp | -0.81 † | 72 bp | no | 2 of 7 |  |
-| `lightgbm_15` `b40a8a5c` | model: ridge -> lightgbm | +0.1643 | +35.0 bp | +1.05 † | 94 bp | no | 5 of 7 |  |
-| `ipca_1` `d8003b88` | model: ridge -> ipca | +0.1444 | +54.6 bp | +1.36 † | 113 bp | no | 7 of 7 |  |
-| `lightgbm` `4fd3fca7` | model: ridge -> lightgbm | +0.1397 | +34.0 bp | +0.94 † | 102 bp | no | 6 of 7 |  |
-| `tabm` `df1bea7a` | model: ridge -> tabm | -0.0495 | +2.7 bp | +0.09 † | 86 bp | no | 4 of 7 |  |
-| `lstm_1` `c2946587` | model: ridge -> lstm | -0.0372 | +2.0 bp | +0.07 † | 77 bp | no | 3 of 7 |  |
-| `heavier_penalty` `72a27c05` | predictions.alpha: 1.0 -> 25.0 ; features -> [ret_126d, sharpe_126d, vol_63d, corr_spy_tlt_63d] | +0.0350 | +4.1 bp | +0.88 † | 13 bp | no | 3 of 7 |  |
-| `cae` `c51bee12` | model: ridge -> cae | -0.0301 | -2.7 bp | -0.12 † | 63 bp | no | 4 of 7 |  |
-| `alpha_25` `d6730257` (also stronger_regularization `3d5e79e5`) | predictions.alpha: 1.0 -> 25.0 | +0.0094 | +1.1 bp | +1.48 † | 2 bp | no | 3 of 7 |  |
-| `cae_linear` `21136e9f` | model: ridge -> cae | +0.0047 | +9.5 bp | +0.30 † | 89 bp | no | 4 of 7 |  |
+Every stage had now been tried. No paired t reaches 2, and corrected for 36 trials the smallest p (0.031) is far from the bar (0.0014); the ranking is at the end of this report. That raised the next question: if not skill, what had the trials moved?
 
-**Positions: selection and sizing (06_positions)**
+#### What I checked next
 
-| Run | What changed | Objective change | Mean diff / period | NW t | Smallest detectable / period | Separates? | Years helped | Tail (risk rules) |
-|---|---|---|---|---|---|---|---|---|
-| `fewer_holdings` `81ec80ac` | positions.holdings: 10 -> 5 | +0.1128 | +29.2 bp | +1.16 † | 71 bp | no | 5 of 7 | CVaR -2.84 pp (2 SE 1.95); at equal vol -0.37 pp (2 SE 1.37) |
-| `mark_inverse_volatility` `16db1e41` | positions.weights: equal -> inverse_volatility | +0.1106 | +7.1 bp | +0.41 † | 48 bp | no | 4 of 7 | CVaR +0.84 pp (2 SE 1.27); at equal vol -0.24 pp (2 SE 1.64) |
+A higher Sharpe ratio does not say where it comes from, so I read every run against holding all 100 funds in equal weight, with its beta and alpha. Equal weight earned 0.48, more than the baseline's 0.33. The baseline's forecasts do not rank the funds: their rank correlation with outcomes is -0.002, its beta 0.78 and its alpha -0.35% a year.
 
-**Risk rules and exposure (06_positions, 07_backtest)**
+#### What I found
 
-| Run | What changed | Objective change | Mean diff / period | NW t | Smallest detectable / period | Separates? | Years helped | Tail (risk rules) |
-|---|---|---|---|---|---|---|---|---|
-| `trailing_stop` `23b3a6fa` | positions.trailing_stop_pct: 0.0 -> 0.08 | -0.3107 | -39.2 bp | -1.98 † | 55 bp | no | 0 of 7 | CVaR +1.91 pp (2 SE 2.07); at equal vol +0.71 pp (2 SE 2.11) |
-| `turnover_limit` `55cc0c08` (also mark_turnover_limit `85019b8d`) | backtest.turnover_limit: 0.0 -> 0.25 | +0.2407 | +29.0 bp | +1.17 † | 69 bp | no | 5 of 7 | CVaR -1.15 pp (2 SE 2.52); at equal vol -1.29 pp (2 SE 2.55) |
-| `stop_loss` `36643bb2` (also stop_loss `aa99c4b0`) | positions.stop_loss_pct: 0.0 -> 0.1 | -0.1499 | -19.7 bp | -1.72 † | 32 bp | no | 2 of 7 | CVaR +1.16 pp (2 SE 1.95); at equal vol +0.83 pp (2 SE 1.95) |
-| `turnover_0.1` `06e292f9` | backtest.turnover_limit: 0.0 -> 0.1 | +0.0861 | +10.1 bp | +0.32 † | 87 bp | no | 4 of 7 | CVaR -1.67 pp (2 SE 2.99); at equal vol -1.79 pp (2 SE 3.03) |
-| `tight_trailing_stop` `2028a2ac` | positions.trailing_stop_pct: 0.0 -> 0.04 | +0.0859 | -8.7 bp | -0.32 † | 75 bp | no | 2 of 7 | CVaR +4.87 pp (2 SE 2.07); at equal vol +2.57 pp (2 SE 2.13) |
-| `stop_5` `70acd717` | positions.stop_loss_pct: 0.0 -> 0.05 | -0.0734 | -15.3 bp | -0.93 † | 46 bp | no | 2 of 7 | CVaR +3.32 pp (2 SE 1.87); at equal vol +2.06 pp (2 SE 1.86) |
-| `drawdown_brake` `9bdcc6ac` | backtest.drawdown_exposure: 0.0 -> 0.5 ; backtest.drawdown_limit: 0.0 -> 0.1 | -0.0570 | -15.0 bp | -0.84 † | 50 bp | no | 2 of 7 | CVaR +0.99 pp (2 SE 1.69); at equal vol -1.29 pp (2 SE 2.51) |
-| `volatility_target` `b92b9c19` | backtest.target_volatility: 0.0 -> 0.1 | -0.0281 | -10.6 bp | -0.87 † | 34 bp | no | 4 of 7 | CVaR +1.48 pp (2 SE 1.23); at equal vol -0.19 pp (2 SE 1.25) |
-| `trailing_5` `781d80d5` | positions.trailing_stop_pct: 0.0 -> 0.05 | +0.0154 | -11.4 bp | -0.44 † | 73 bp | no | 2 of 7 | CVaR +4.09 pp (2 SE 2.03); at equal vol +2.03 pp (2 SE 2.07) |
-| `position_cap_0.075` `fa7123be` | positions.max_position_weight: 0.0 -> 0.075 | +0.0000 | -10.4 bp | -0.89 † | 33 bp | no | 3 of 7 | CVaR +2.20 pp (2 SE 0.50); at equal vol +0.00 pp (2 SE 0.00) |
+The trials mostly moved market risk. Across all 35 monthly runs, the correlation between a run's beta and its lead over equal weight is +0.67. The six runs furthest ahead all carry a beta above 1, led by gradient boosting at 1.17 and one-factor IPCA at 1.54, and the stops, at 0.3 to 0.7, all trail. The pattern is not complete: N-BEATS and TabM have a beta above 1 and still trail. No run beats equal weight significantly (largest t 1.27), and no alpha is statistically different from zero (largest t 0.98).
 
-**Cost assumption (07_backtest): sensitivity readings, not trials**
+![Figure 1](figures/beta_figure.png)
 
-| Run | What changed | Objective change | Mean diff / period | NW t | Smallest detectable / period | Separates? | Years helped | Tail (risk rules) |
-|---|---|---|---|---|---|---|---|---|
-| `turnover_25_zero_cost` `67daf127` | backtest.cost_per_leg_bps: 10.0 -> 0.0 ; backtest.turnover_limit: 0.0 -> 0.25 | +0.2610 | +31.5 bp | +1.27 † | 69 bp | no | 6 of 7 |  |
-| `expensive_execution` `3837b14a` (also costly `19fc94b2`) | backtest.cost_per_leg_bps: 10.0 -> 25.0 | -0.0971 | -12.1 bp | -14.26 | 2 bp | yes | 0 of 7 |  |
-| `zero_cost` `e8d7cfec` | backtest.cost_per_leg_bps: 10.0 -> 0.0 | +0.0645 | +8.1 bp | +14.28 | 2 bp | yes | 7 of 7 |  |
+*Figure 1. Each monthly run's lead over equal weight against its beta. The dashed line is what beta alone gives: beta minus one, times the universe's mean return of 6.9% a year. The distance from a point to the line is the run's alpha.*
 
-All 35 monthly trials are marked. A ranking of means that all lie inside the noise is not a ranking of decisions: the median smallest detectable difference is 0.7% a month, about 8% a year, against a strategy that earns 5%. The only comparisons that separate are the cost readings, which are arithmetic. The weekly baseline is a reference at another frequency and is read in section 5.
+### 1.1 Is there anything beyond the market?
 
-## 3. Robustness inventory
+If the raw label rewards funds that move more than the market, the label should change. I wrote one with the market's part taken out and ran it with ridge and with gradient boosting, with conditions stated first. With ridge the book moved into Treasury bills and short bonds (beta 0.31) and failed. With gradient boosting the beta came down from 1.22 to 1.03 with no loss of return (paired t -0.02), and it passed. It is a candidate, not a result (section 4).
 
-**Sign by year.** The 24-month LSTM and the one-factor IPCA help in 7 of 7 years, the 8% trailing stop in 0 of 7. The longer trend window flips sign from year to year, and for both turnover limits one year, 2019, carries the gain.
+### 1.2 Is cost the problem?
 
-**A decision at several values.** The trailing stop's tail worsens at each step from 4% to 5% to 8%. The turnover limit has no such pattern (+0.24 at 25%, +0.09 at 10%), and four fifths of its gain is still there at zero cost, so it is not a cost saving.
+No. At zero cost the Sharpe ratio is 0.40, still below equal weight's 0.48, and the break-even cost is 62 bp against the 10 I pay. The open question is the edge.
 
-**Pairs differing by one thing.** The LSTM reading 12 months against one row: t 0.94; 24 against 12: t 0.17. The ordered history adds nothing the data can see. The networks against gradient boosting: t -0.83 and -1.89. Two settings of gradient boosting give 0.62 and 0.47 (t -0.80), a wider gap than between gradient boosting and the LSTM, so my best t of 1.86 belongs to one setting. IPCA with three factors against one reaches t -2.02, one of eleven pairs read after seeing the numbers: a lead, not a result, and much of it is beta.
+### 1.3 Did anything hold up?
 
-**Limits of the record.** All networks ran on one seed, and the LSTM gave 0.55 on my machine and 0.48 in the course's output. Every trial changes one decision; no combination was run. The case does not apply the point-in-time eligibility rule (applying it moves the baseline from 0.334 to 0.274, t 0.55) and the panel is survivorship-biased.
+Tight trailing stops cut the worst months, the only effect that grows step by step: loosening the stop from 4% to 5% makes the average of the worst months 0.8 points worse, and from 5% to 8% another 2.2 points, which holds at equal volatility. But the book then carries a third of the market's risk, and the backtest assumes a stop fills at its level, which daily data cannot check.
 
-## 4. Holdout
+### 1.4 What I now believe, and how confident I am
 
-**The condition**, written on 4 October 2026 before the correction was run: the holdout opens only for a variant that beats the baseline at 5% under Holm over every trial in the family and has a deflated Sharpe probability of at least 0.95; otherwise it stays sealed.
+I believe the baseline has no measurable edge over holding all the funds: against equal weight its t is -0.42, and its alpha has a t of -0.08. I also believe the differences between my trials are mostly differences in market exposure. Both hold only for what I measured: 81 months in a rising market, one change at a time.
 
-**The count.** 87 rows, 85 completed runs, 39 distinct configurations and 36 trials. A baseline, a cost reading and a repeat are not trials; three settings were run twice after a code change and count once. The trials are near-copies: median pairwise correlation 0.84, effective rank 2.4.
+## 2. Robustness inventory
 
-**The readings.** The Bonferroni bar at 36 trials is 0.0014. The smallest one-sided paired p is 0.031 (t 1.86), and the Holm-adjusted p is 1.000. The best trial's deflated Sharpe probability is 0.22 against sampling noise at the trial count, 0.91 at the effective count and close to 1.00 against the trials' own scatter. I had not named the variance; on Stefan Jansen's advice I read sampling noise at the effective count, recorded with its date in a note beside the unchanged condition.
+**Sign by year.** The 24-month LSTM and the one-factor IPCA help in 7 of 7 years, the 8% trailing stop in 0 of 7. For both turnover limits one year, 2019, carries the gain.
 
-**The outcome.** No variant clears the condition. The holdout is sealed and I have not read it. (The course's notebook opened the course's baseline on the holdout; that reading is not part of this study.)
+**A decision at several values.** The trailing stop's effect grows with each step (section 1.3). The turnover limit has no such pattern: +0.24 at 25% and +0.09 at 10%.
 
-**Conclusion: revise.** I would not deploy the baseline, but the record names specific changes to try, and I am working through them in a stated order.
+**Pairs differing by one thing.** The LSTM with 24 months of history against 12: t 0.17. Two settings of gradient boosting give 0.62 and 0.47 (t -0.80), a wider gap than between gradient boosting and the best network, so my best t of 1.86 belongs to one setting.
 
-## 5. Next question
+**Not tested.** No combination of two changes was run. All networks ran on one seed, and the LSTM gave 0.55 on my machine and 0.48 in the course's output. The case does not apply the point-in-time eligibility rule, the panel is survivorship-biased, and nothing here has been seen in a falling market.
 
-Is there anything beyond beta in this panel? I ask it one decision at a time, in the order Stefan Jansen suggested, with ridge and gradient boosting only and settings fixed in advance.
+## 3. Holdout
 
-**Step 1, a label with the market taken out** (forward return minus the fund's trailing beta times the universe's forward return), with three conditions written before each run.
+**The condition**, written on 4 October 2026: the holdout opens only for a variant that beats the baseline at 5% under Holm over every trial and has a deflated Sharpe probability of at least 0.95. Otherwise it stays sealed.
 
-- *Ridge:* failed. Alpha -1.0% a year (t -0.49), paired t against the baseline -0.83. The book moved into Treasury bills and short bonds (beta 0.31): for a linear model with volatility as a feature, the label replaced a reward for high beta with a reward for low beta.
-- *LightGBM, against LightGBM on the raw label:* passed. Beta 1.22 to 1.03, alpha +0.7% to +1.9% a year (t 0.71), mean return unchanged (paired t -0.02). The IC against its own label is +0.024 (t 1.42), the highest in the record, and it holds risky funds, not bonds. Nothing separates from zero: 2017 carries much of the Sharpe, turnover doubled, and it is the best of 36.
+**The count.** When the condition was written the family held 15 alternatives. It now holds 87 rows, 85 completed runs, 39 distinct configurations besides baselines and cost readings, and 36 trials. Baselines, cost readings and repeats are not trials; three settings run twice after a code change count once. The trials are near-copies: median pairwise correlation 0.84 and effective rank 2.4, computed on 24 November at 33 trials.
 
-**Step 2, a weekly reference** (five-session label): 362 periods instead of 81. Net Sharpe 0.50 against 0.59 for equal weight on the same weeks, alpha +0.5% a year (t 0.13). Not an improvement, but the reference later weekly comparisons need.
+**The readings.** The Bonferroni bar at 36 trials is 0.0014. The smallest one-sided paired p is 0.031 (t 1.86), and the Holm-adjusted p is 1.000. The best trial's deflated Sharpe probability, also computed at 33 trials, is 0.22 against sampling noise at the trial count and 0.91 at the effective count. Both are below 0.95.
 
-**Next:** the two steps together, now that each has been read alone. LightGBM on the market-adjusted label, decided weekly, against a weekly LightGBM reference, with the conditions written first: beta near 1, alpha after beta positive, IC positive, and gross read against net because turnover is already high.
+**The outcome.** No variant clears the condition, so the holdout is sealed and I have not read it.
 
-## 6. Deployment plan
+**Conclusion: revise.** I would not deploy the baseline, but the record names one change to try next.
 
-For the baseline as a frozen reference, with no holdout claim.
+## 4. Next question
 
-| Topic | One line | Source |
-|---|---|---|
-| Broker and platform | Interactive Brokers, the course's default, because the route must send a market-on-open order (the backtest fills at the open of the session after the decision). Capital assumed: above about $5,717, so that ten equal positions can be held in whole shares and no fractional-share precision has to be carried through to the orders; far below $179,040, where the least liquid fund reaches 1% of its average daily volume | week 10 slides 24-28; live session 18 November (0:43:24) |
-| Order lifecycle | state machine with terminal states; client order id derived from the intent (strategy, date, fund, side), journal before sending, query before resending; a fill before its acknowledgement is accepted; reconcile with the venue before every decision and stop on any unexplained difference | week 10 notebook cell 76; slides 35–37 |
-| Parity tests that block go-live | compare every boundary in causal order (observations, features, predictions, targets, orders) on the same inputs, every cycle; anything that can change the held set stops the release; a share of lot rounding warns under a stated tolerance; fills are execution evidence, outside parity | week 10 slides 39–45 |
-| Phasing and what reverts a step | shadow (no capital, 3 clean cycles), canary (10%, 2 clean cycles), full scale; revert one phase at once on failed parity, failed reconciliation or an unhealthy risk control; rollback tested before the first promotion; no phase tests performance (a 0.22 Sharpe shortfall needs 160 years of monthly returns) | week 10 slides 47–51; notebook cells 134–138 |
-| Rolling metrics and thresholds | one metric per failure layer, each with an owner (me) and a response: data (age and completeness of the prices for all 100 funds on the decision day: a blocking gate, critical at once), model (rolling IC, read with the caveat that this baseline's mean IC is -0.002 and chance alone moves a 20-decision average by about 0.065, so a steady IC confirms nothing here), portfolio (gross exposure against its reference range, and the number of holdings against the target of ten), execution (realized cost per rebalance against 10 bp per leg), risk (drawdown depth, and rolling net Sharpe read beside the cost metric, because a cost rise moves it too). Live metrics and their reference are computed the same way. Boundaries are directional quantiles of a fixed reference period, frozen before go-live, with a minimum evidence count and a persistence rule; states are insufficient data, normal, watch, warning, critical. Stated limit, measured by the course on this case's own 81 monthly returns: a 20-month rolling Sharpe has a standard error of 0.78 against a strategy Sharpe of 0.33, so a critical tier at the reference 2% quantile fires in 40% of 40-month periods with no change and in 54% after the Sharpe falls to zero; a boundary set for 5% false alarms catches a fall to zero one time in ten, and a collapse to -1.5 in 82% of periods but after a median of 20 months and a 38% loss. Detecting a fall from 0.33 to zero with 80% power would take 668 monthly returns, about 56 years. So the rolling statistics can catch a collapse late and cannot confirm a slow loss of edge; between rebalances I rely on the integrity gate and the cost check, and the level that must trigger protection is set by loss in the kill switch below, not by a reference quantile | week 11, unit "The Rolling Metric Set and Alert Thresholds" (version of 18 October, slides 4, 5, 9, 11, 12; re-recorded version seen 27 November, slides 3 to 11) |
-| Drift detectors | a validation gate first (schema, units, joins, nulls); then data drift on the three features with PSI on fixed reference bins (alert above 0.2) and a Kolmogorov-Smirnov distance, with the false-alarm rate measured on the serially dependent features before any boundary is frozen; feature-use drift as the change in the ridge's contribution profile on one fixed model; concept drift as the fall in the forecast-outcome rank correlation, which stays `PENDING` until the 21-session label resolves and is not measurable for this baseline at all, because its reference correlation is about zero (-0.0017, t -0.05). A detector narrows the next check; it does not choose an action | week 11, unit "Drift: Data, Feature, and Concept Detectors" (slides 5, 6, 11, 12, 15) |
-| Retrain trigger | an ordered rule, first match decides: a data or execution integrity failure or a hard risk breach means pause; missing or unresolved outcomes mean investigate; drift with stable performance, or decay with no diagnosed mechanism, means investigate; retrain only when decay is diagnosed as a changed feature-outcome relation on a valid stream with enough recent labels, and then retraining means building a candidate and evaluating it in shadow while the incumbent stays in place. For this book the scheduled refit is the yearly walk-forward fit; nothing else triggers one | week 11, unit "Retrain-vs-Pause Triggers" (slides 4, 5, 9, 10, 13) |
-| Circuit breakers | runtime controls that act before a diagnosis, at the narrowest scope: order (reject an order whose quantity exceeds the expected rebalance, whose price is invalid or whose intent is a duplicate), strategy (block new orders when required data are stale or incomplete on the decision day), system (fail closed when the feed, the broker session or the account state at start-up cannot be trusted). Closed, open, half-open: a timeout allows one bounded probe and only cause-specific checks close the breaker. A manual override needs my name, the accepted risk, the scope, an expiry and a reason. This is separate from the kill switch below, which is calibrated on the strategy | week 11, unit "Circuit Breakers" (slides 2 to 5) |
-| Kill switch: level and action | my rule from week 8 (`analysis/kill_switch.json`): trigger, a daily shadow return below -3.75% at the close; confirmation, one completed close; action, flatten at the next open and stay out at least 5 sessions; authority, me, automatic, any override written down; resume after 5 sessions out and no daily loss of 1.875% or more in the last 5. The course's own reading sets the level from the strategy's resampled one-year drawdowns (5% quantile, 19.4%) | week 8 slide 52; `cases/etfs/experiments/mark_week08_stress_killswitch.toml` |
+Is there anything beyond the market's return in this panel?
+
+**Where it stands.** Gradient boosting on the market-adjusted label is the one candidate my record produced (section 1.1): alpha +1.9% a year (t 0.71) and a rank correlation of +0.024 (t 1.42), the highest in the record. Nothing in it is statistically different from zero. The baseline run weekly gives 362 periods instead of 81.
+
+**Next.** The two together: gradient boosting on the market-adjusted label, decided weekly, against a weekly gradient boosting reference. It is the most useful next step because it tests my one candidate on four times as many periods, which is what my comparisons lacked. The conditions are written first: beta near 1, and alpha and rank correlation positive.
+
+## 5. Deployment plan
+
+The strategy has not earned deployment. This is the plan for the baseline, as the specification I would deploy if it had.
+
+**Broker and platform.** Interactive Brokers, because the strategy buys at the next day's open and needs a market-on-open order. Capital: at least about $5,700, so that ten positions can be held in whole shares.
+
+**Order lifecycle.** Every order gets an id derived from what it is for, is written to a journal before it is sent, and is checked against the broker before the next decision. Any unexplained difference stops trading.
+
+**Parity tests that block go-live.** On the same inputs the live system must produce the same signals, forecasts, holdings and orders as the backtest. Any difference that changes the ten funds held stops the release.
+
+**Phasing and what reverts a step.** Three phases: shadow with no money for three clean monthly cycles, 10% of the capital for two, then full size. A failed parity or reconciliation check sends it back one phase.
+
+**Rolling metrics and thresholds.** Five checks every month: the data are complete and fresh, the rank correlation of the forecasts, exposure and number of holdings, realised cost against 10 bp, and drawdown. Thresholds are fixed before go-live. By the course's calculation for this case a 20-month Sharpe ratio has a standard error of 0.78, so it cannot show decay by itself.
+
+**Drift detectors.** Every month the three signals are compared with their reference distribution, and a PSI above the usual 0.2 raises an alert. An alert means look closer; it does not trigger an action.
+
+**Retrain trigger.** The model is refitted once a year, as in the backtest. A data or execution failure pauses trading and never triggers a retrain.
+
+**Circuit breakers.** Automatic stops that act before any diagnosis: reject an order that is too large or a duplicate, block new orders when the data are stale, and shut down if the broker connection or the account state cannot be trusted.
+
+**Kill switch.** My rule from week 8: if the daily return falls below -3.75%, sell everything at the next open and stay out for at least five sessions. Resume after five sessions with no daily loss of 1.875% or more.
+
+## Appendix: sensitivity ranking
+
+Every decision I varied, against the baseline, ordered by the change in net Sharpe. † marks a |t| below 2: the data cannot separate that run from the baseline. `zero_cost`, `expensive_execution` and `turnover_25_zero_cost` are cost readings, not trials. The last column is the change in the worst 5% of months in percentage points, as run and at the baseline's volatility, with twice the standard error in brackets; positive is milder. Baselines: `7a17c97a` for the earlier runs, `472a65e9` for the later ones and `e9f11365` for `latent_loadings`, all with the same settings. Details are in `sensitivity_ranking.md` in the repository.
+
+| Run | Change in net Sharpe | Mean difference per period | Newey-West t | Smallest detectable per period | Separates? | Worst months: as run; at equal volatility |
+|---|---|---|---|---|---|---|
+| `nbeats` | -0.32 | -39.6 bp | -0.99 † | 111 bp | no |  |
+| `trailing_stop` | -0.31 | -39.2 bp | -1.98 † | 55 bp | no | +1.91 (2.07); +0.71 (2.11) |
+| `gradient_boosting` | +0.28 | +56.2 bp | +1.86 † | 85 bp | no |  |
+| `turnover_25_zero_cost` | +0.26 | +31.5 bp | +1.27 † | 69 bp | no |  |
+| `turnover_limit` | +0.24 | +29.0 bp | +1.17 † | 69 bp | no | -1.15 (2.52); -1.29 (2.55) |
+| `lstm_24` | +0.22 | +31.6 bp | +1.86 † | 48 bp | no |  |
+| `lstm` | +0.20 | +29.6 bp | +1.46 † | 57 bp | no |  |
+| `longer_horizon` | +0.19 (on 79 shared months) | +43.2 bp | +1.29 † | 94 bp | no |  |
+| `mark_residual_label` | -0.18 | -32.7 bp | -0.83 † | 110 bp | no | +3.83 (1.64); -1.60 (1.97) |
+| `ipca` | -0.17 | -20.9 bp | -0.81 † | 72 bp | no |  |
+| `lightgbm_15` | +0.16 | +35.0 bp | +1.05 † | 94 bp | no |  |
+| `vol_21` | -0.16 | -25.2 bp | -0.69 † | 102 bp | no |  |
+| `stop_loss` | -0.15 | -19.7 bp | -1.72 † | 32 bp | no | +1.16 (1.95); +0.83 (1.95) |
+| `ipca_1` | +0.14 | +54.6 bp | +1.36 † | 113 bp | no |  |
+| `close_to_close` | +0.14 | +23.2 bp | +0.61 † | 107 bp | no |  |
+| `lightgbm` | +0.14 | +34.0 bp | +0.94 † | 102 bp | no |  |
+| `latent_loadings` | +0.13 | +23.8 bp | +1.07 † | 62 bp | no |  |
+| `fewer_holdings` | +0.11 | +29.2 bp | +1.16 † | 71 bp | no | -2.84 (1.95); -0.37 (1.37) |
+| `mark_inverse_volatility` | +0.11 | +7.1 bp | +0.41 † | 48 bp | no | +0.84 (1.27); -0.24 (1.64) |
+| `trend_252` | +0.11 | +7.0 bp | +0.18 † | 108 bp | no |  |
+| `expensive_execution` | -0.10 | -12.1 bp | -14.26 | 2 bp | yes |  |
+| `turnover_0.1` | +0.09 | +10.1 bp | +0.32 † | 87 bp | no | -1.67 (2.99); -1.79 (3.03) |
+| `tight_trailing_stop` | +0.09 | -8.7 bp | -0.32 † | 75 bp | no | +4.87 (2.07); +2.57 (2.13) |
+| `stop_5` | -0.07 | -15.3 bp | -0.93 † | 46 bp | no | +3.32 (1.87); +2.06 (1.86) |
+| `mark_residual_label_lightgbm` | +0.07 | -0.7 bp | -0.02 † | 96 bp | no | +3.76 (4.20); +2.21 (4.02) |
+| `zero_cost` | +0.06 | +8.1 bp | +14.28 | 2 bp | yes |  |
+| `drawdown_brake` | -0.06 | -15.0 bp | -0.84 † | 50 bp | no | +0.99 (1.69); -1.29 (2.51) |
+| `tabm` | -0.05 | +2.7 bp | +0.09 † | 86 bp | no |  |
+| `quarterly_rotation` | +0.04 (on 24 shared quarters) | +142.2 bp | +1.27 † | 314 bp | no |  |
+| `market_state` | +0.04 | +4.4 bp | +0.90 † | 14 bp | no |  |
+| `lstm_1` | -0.04 | +2.0 bp | +0.07 † | 77 bp | no |  |
+| `heavier_penalty` | +0.04 | +4.1 bp | +0.88 † | 13 bp | no |  |
+| `cae` | -0.03 | -2.7 bp | -0.12 † | 63 bp | no |  |
+| `volatility_target` | -0.03 | -10.6 bp | -0.87 † | 34 bp | no | +1.48 (1.23); -0.19 (1.25) |
+| `trailing_5` | +0.02 | -11.4 bp | -0.44 † | 73 bp | no | +4.09 (2.03); +2.03 (2.07) |
+| `alpha_25` | +0.01 | +1.1 bp | +1.48 † | 2 bp | no |  |
+| `cae_linear` | +0.00 | +9.5 bp | +0.30 † | 89 bp | no |  |
+| `position_cap_0.075` | +0.00 | -10.4 bp | -0.89 † | 33 bp | no | +2.20 (0.50); +0.00 (0.00) |

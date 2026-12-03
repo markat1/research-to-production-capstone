@@ -4,6 +4,8 @@
 [`capstone_report.md`](capstone_report.md) and `capstone_report.docx`). Everything it cites is in
 this repository, which holds only my own files.
 
+The full sensitivity ranking, every comparison behind the report with its smallest detectable difference, is in [`sensitivity_ranking.md`](sensitivity_ranking.md).
+
 ## What is where
 
 | Folder | What it holds | Path in the course repository |
@@ -19,6 +21,31 @@ this repository, which holds only my own files.
 Paths written inside the experiment files and the scripts are the course's paths, since that is
 where the files ran (course commit `121e1be`, 1 December 2026). The course's own code and notebooks
 are not part of this repository.
+
+## The baseline, stage by stage
+
+The strategy is built in the case's eight stages. A trial in the report changes one of these choices.
+
+| Stage | What it decides | The baseline's choice |
+|---|---|---|
+| 1 Observations | which rows may be used | every fund and session in the panel |
+| 2 Labels | what the model is asked to predict | the return over the next 21 sessions, open to open, decided at month end |
+| 3 Features | what the model sees | six-month trend, six-month Sharpe ratio, three-month volatility |
+| 4 Splits | how training and testing are separated | annual walk-forward folds after eleven training years |
+| 5 Predictions | the model | ridge regression |
+| 6 Positions | what is held | the ten highest-ranked funds in equal weight, long only |
+| 7 Backtest | what trading costs | 10 bp per leg |
+| 8 Diagnostics | what is measured | net Sharpe ratio on the development folds |
+
+## The data
+
+| Data | |
+|---|---|
+| Source | The course's frozen data release; the same panel can be rebuilt from Yahoo Finance |
+| Content | Daily prices and volume for 100 ETFs |
+| Coverage | 3 January 2006 to 31 December 2025 (470,662 rows) |
+| Development period | Scored months January 2017 to September 2023 (81 months) |
+| Holdout | From 1 January 2024, sealed |
 
 ## Counts
 
